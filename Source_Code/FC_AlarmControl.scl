@@ -1,0 +1,97 @@
+﻿FUNCTION "FC_AlarmControl" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	// ALARM WORD MAPPING
+	// =====================================
+	// Motor start feedback fault
+	IF "DB_Machine".MotorStartTimer.Q THEN
+	    "DB_Alarms".MotorStartFault := TRUE;
+	END_IF;
+	
+	// Motor stop feedback fault
+	IF "DB_Machine".MotorStopTimer.Q THEN
+	    "DB_Alarms".MotorStopFault := TRUE;
+	END_IF;
+	// Machine Faults
+	"DB_Alarms".AlarmWord.%X0 := "DB_Alarms".SafetyFault;
+	"DB_Alarms".AlarmWord.%X1 := "DB_Alarms".ThermalFault;
+	"DB_Alarms".AlarmWord.%X2 := "DB_Alarms".PressureFault;
+	"DB_Alarms".AlarmWord.%X3 := "DB_Alarms".MotorStartFault;
+	"DB_Alarms".AlarmWord.%X4 := "DB_Alarms".MotorStopFault;
+	"DB_Alarms".AlarmWord.%X5 := "DB_Alarms".CylinderSensorFault;
+	
+	// Sequence Faults
+	"DB_Alarms".AlarmWord.%X6 := "DB_Alarms".ColorPositionTimeout;
+	"DB_Alarms".AlarmWord.%X7 := "DB_Alarms".ColorReadTimeout;
+	"DB_Alarms".AlarmWord.%X8 := "DB_Alarms".SortingPositionTimeout;
+	"DB_Alarms".AlarmWord.%X9 := "DB_Alarms".SortingPermissionTimeout;
+	"DB_Alarms".AlarmWord.%X10 := "DB_Alarms".CylinderForwardTimeout;
+	"DB_Alarms".AlarmWord.%X11 := "DB_Alarms".RedExitTimeout;
+	"DB_Alarms".AlarmWord.%X12 := "DB_Alarms".CylinderBackwardTimeout;
+	"DB_Alarms".AlarmWord.%X13 := "DB_Alarms".BlueExitTimeout;
+	"DB_Alarms".AlarmWord.%X14 := "DB_Alarms".BlueClearTimeout;
+	"DB_Alarms".AlarmWord.%X15 := "DB_Alarms".CycleClearTimeout;
+	
+	
+	// =====================================
+	// ALARM RESET
+	// =====================================
+	
+	IF "DB_Machine".ResetAccepted
+	    AND NOT "DB_Machine".Fault
+	    AND NOT "DB_Auto".SequenceFault THEN
+	    
+	    // Machine Faults
+	    "DB_Alarms".SafetyFault := FALSE;
+	    "DB_Alarms".ThermalFault := FALSE;
+	    "DB_Alarms".PressureFault := FALSE;
+	    "DB_Alarms".MotorStartFault := FALSE;
+	    "DB_Alarms".MotorStopFault := FALSE;
+	    "DB_Alarms".CylinderSensorFault := FALSE;
+	    
+	    // Sequence Faults
+	    "DB_Alarms".ColorPositionTimeout := FALSE;
+	    "DB_Alarms".ColorReadTimeout := FALSE;
+	    "DB_Alarms".SortingPositionTimeout := FALSE;
+	    "DB_Alarms".SortingPermissionTimeout := FALSE;
+	    "DB_Alarms".CylinderForwardTimeout := FALSE;
+	    "DB_Alarms".RedExitTimeout := FALSE;
+	    "DB_Alarms".CylinderBackwardTimeout := FALSE;
+	    "DB_Alarms".BlueExitTimeout := FALSE;
+	    "DB_Alarms".BlueClearTimeout := FALSE;
+	    "DB_Alarms".CycleClearTimeout := FALSE;
+	    
+	END_IF;
+	
+	// ALARM GROUP STATUS
+	// =====================================
+	
+	"DB_Alarms".SafetyGroupFault :=
+	"DB_Alarms".SafetyFault OR
+	"DB_Alarms".ThermalFault OR
+	"DB_Alarms".PressureFault;
+	
+	"DB_Alarms".MotorGroupFault :=
+	"DB_Alarms".MotorStartFault OR
+	"DB_Alarms".MotorStopFault;
+	
+	"DB_Alarms".SequenceGroupFault :=
+	"DB_Alarms".CylinderSensorFault OR
+	"DB_Alarms".ColorPositionTimeout OR
+	"DB_Alarms".ColorReadTimeout OR
+	"DB_Alarms".SortingPositionTimeout OR
+	"DB_Alarms".SortingPermissionTimeout OR
+	"DB_Alarms".CylinderForwardTimeout OR
+	"DB_Alarms".RedExitTimeout OR
+	"DB_Alarms".CylinderBackwardTimeout OR
+	"DB_Alarms".BlueExitTimeout OR
+	"DB_Alarms".BlueClearTimeout OR
+	"DB_Alarms".CycleClearTimeout;
+	
+	
+	
+	
+END_FUNCTION
+

@@ -1,0 +1,259 @@
+﻿FUNCTION_BLOCK "FB_AutoSequence"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT 
+      AutoActive : Bool;
+      PartEntry : Bool;
+      ColorPosition : Bool;
+      RedDetected : Bool;
+      BlueDedected : Bool;
+      RedExit : Bool;
+      BlueExit : Bool;
+      CylinderHome : Bool;
+      CylinderExtended : Bool;
+      MotorFeedback : Bool;
+      SortingPosition : Bool;
+      CounterReset : Bool;
+   END_VAR
+
+   VAR_OUTPUT 
+      AutoMotorRequest : Bool;
+      AutoBackwardRequest : Bool;
+      AutoForwardRequest : Bool;
+      TotalCount : Int;
+      SequenceFault : Bool;
+   END_VAR
+
+   VAR 
+      RedExitConfirmed : Bool;
+      Step : Int;
+      R_TRIG_Instance {InstructionName := 'R_TRIG'; LibVersion := '1.0'} : R_TRIG;
+      RedCount : Int;
+      BlueCount : Int;
+      ColorPositionTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      ColorReadTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      SortingPositionTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      SortingReadyTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      ForwardTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      RedExitTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      BackwardTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      BlueExitTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      BlueClearTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+      CycleClearTimer {InstructionName := 'TON_TIME'; LibVersion := '1.0'} : TON_TIME;
+   END_VAR
+
+   VAR_TEMP 
+      ResetTemp : Bool;
+   END_VAR
+
+
+BEGIN
+	#AutoMotorRequest := FALSE;
+	#AutoForwardRequest := FALSE;
+	#AutoBackwardRequest := FALSE;
+	
+	#ColorPositionTimer(IN := #AutoActive AND (#Step = 20),
+	                    PT := T#30s);
+	#ColorReadTimer(IN := #AutoActive AND (#Step = 30),
+	                PT := T#30s);
+	#SortingPositionTimer(IN := #AutoActive AND (#Step = 40),
+	                      PT := T#30s);
+	#SortingReadyTimer(IN := #AutoActive AND (#Step = 45),
+	                   PT := T#30s);
+	
+	#ForwardTimer(IN := #AutoActive AND (#Step = 50),
+	                   PT := T#30s);
+	#RedExitTimer(IN := #AutoActive AND (#Step = 55),
+	                   PT := T#30s);
+	#BackwardTimer(IN := #AutoActive AND (#Step = 60),
+	               PT := T#30s);
+	#BlueExitTimer(IN := #AutoActive AND (#Step = 70),
+	               PT := T#30s);
+	#BlueClearTimer(IN := #AutoActive AND (#Step = 77),
+	               PT := T#30s);
+	#CycleClearTimer(IN := #AutoActive AND (#Step = 80),
+	                 PT := T#30s);
+	
+	
+	// SEQUENCE ALARM MEMORY
+	IF #ColorPositionTimer.Q THEN
+	    "DB_Alarms".ColorPositionTimeout := TRUE;
+	END_IF;
+	
+	IF #ColorReadTimer.Q THEN
+	    "DB_Alarms".ColorReadTimeout := TRUE;
+	END_IF;
+	
+	IF #SortingPositionTimer.Q THEN
+	    "DB_Alarms".SortingPositionTimeout := TRUE;
+	END_IF;
+	
+	IF #SortingReadyTimer.Q THEN
+	    "DB_Alarms".SortingPermissionTimeout := TRUE;
+	END_IF;
+	
+	IF #ForwardTimer.Q THEN
+	    "DB_Alarms".CylinderForwardTimeout := TRUE;
+	END_IF;
+	
+	IF #RedExitTimer.Q THEN
+	    "DB_Alarms".RedExitTimeout := TRUE;
+	END_IF;
+	
+	IF #BackwardTimer.Q THEN
+	    "DB_Alarms".CylinderBackwardTimeout := TRUE;
+	END_IF;
+	
+	IF #BlueExitTimer.Q THEN
+	    "DB_Alarms".BlueExitTimeout := TRUE;
+	END_IF;
+	
+	IF #BlueClearTimer.Q THEN
+	    "DB_Alarms".BlueClearTimeout := TRUE;
+	END_IF;
+	
+	IF #CycleClearTimer.Q THEN
+	    "DB_Alarms".CycleClearTimeout := TRUE;
+	END_IF;
+	
+	
+	
+	
+	
+	
+	#SequenceFault := #ColorPositionTimer.Q OR #ColorReadTimer.Q OR #SortingPositionTimer.Q OR #SortingReadyTimer.Q OR #ForwardTimer.Q OR #RedExitTimer.Q OR #BackwardTimer.Q OR #BlueExitTimer.Q OR #BlueClearTimer.Q OR #CycleClearTimer.Q;
+	
+	
+	IF #AutoActive AND NOT #SequenceFault THEN
+	    
+	CASE #Step OF
+	    0:  
+	        #Step := 10;
+	    10:
+	        #AutoMotorRequest := TRUE;
+	        IF #PartEntry THEN
+	            #Step := 20;
+	            
+	        END_IF;
+	    20:
+	        #AutoMotorRequest := TRUE;
+	        IF #ColorPosition THEN
+	            #Step := 30;
+	            
+	        END_IF;
+	       30: 
+	           #AutoMotorRequest := FALSE;
+	           IF NOT #MotorFeedback AND #ColorPosition THEN
+	               
+	               IF #RedDetected AND NOT #BlueDedected THEN
+	                   #Step := 40;
+	               ELSIF #BlueDedected AND NOT #RedDetected THEN
+	                   #Step := 70;
+	               END_IF;
+	           END_IF;
+	        40:
+	            #AutoMotorRequest := TRUE;
+	            IF #SortingPosition THEN
+	                
+	                #Step := 45
+	                ;
+	            END_IF;
+	        45:
+	            #AutoMotorRequest := FALSE;
+	            IF NOT #MotorFeedback AND #SortingPosition AND NOT #CylinderExtended AND #CylinderHome AND NOT #RedExit THEN
+	                #RedExitConfirmed := FALSE;
+	                #Step := 50;
+	                ;
+	            END_IF;
+	        50:
+	            IF NOT #MotorFeedback THEN
+	                
+	                #AutoForwardRequest := TRUE;
+	                IF #RedExit THEN
+	                    #RedExitConfirmed := TRUE;
+	                    ;
+	                END_IF;
+	                IF #CylinderExtended THEN
+	                    #Step := 55;
+	                    ;
+	                END_IF;
+	                
+	                ;
+	            END_IF;
+	        55:
+	            IF #RedExit THEN
+	                #RedExitConfirmed := TRUE;
+	            END_IF;
+	            IF #RedExitConfirmed THEN
+	                #Step := 60;
+	                ;
+	            END_IF;
+	            
+	           
+	        60:
+	            IF NOT #MotorFeedback THEN
+	                #AutoBackwardRequest := TRUE;
+	                IF #CylinderHome AND NOT #CylinderExtended THEN
+	                    #Step := 65
+	                    ;
+	                END_IF;
+	            END_IF;
+	        65:
+	            #RedCount := #RedCount + 1;
+	            #Step := 80;
+	            
+	        70:
+	            #AutoMotorRequest := TRUE;
+	            IF #BlueExit THEN
+	                #Step := 75;
+	            END_IF;
+	        75:
+	            #BlueCount := #BlueCount + 1;
+	            #Step := 77;
+	            
+	        77:
+	            #AutoMotorRequest := TRUE;
+	            
+	             IF NOT #BlueExit THEN
+	                 #Step := 80;
+	                 
+	             END_IF;
+	             
+	        80:
+	                #AutoMotorRequest := FALSE;
+	                #AutoForwardRequest := FALSE;
+	                #AutoBackwardRequest := FALSE;
+	                IF NOT #PartEntry AND NOT #ColorPosition AND NOT #SortingPosition AND NOT #RedExit AND NOT #BlueExit AND #CylinderHome AND NOT #CylinderExtended THEN
+	                    #Step := 10;
+	                    ;
+	             END_IF;
+	    ELSE
+	        #Step := 0;
+	END_CASE;
+	ELSE
+	    #Step := 0;
+	END_IF;
+	
+	#R_TRIG_Instance(CLK:=#CounterReset,
+	                 Q=>#ResetTemp);
+	IF #R_TRIG_Instance.Q THEN
+	    #RedCount := 0;
+	    #BlueCount := 0;
+	    ;
+	END_IF;
+	
+	#TotalCount := (#BlueCount + #RedCount);
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+END_FUNCTION_BLOCK
+
