@@ -22,6 +22,29 @@ An automated conveyor-based color sorting system developed using Siemens TIA Por
 - 16 discrete alarms
 - Real-time diagnostics
 
+## HMI Screenshots
+
+### Main Screen
+![Main Screen](Screenshots/overview.png)
+
+<details>
+<summary>View All HMI Screens</summary>
+
+### Manual Control
+![Manual Control](Screenshots/manual.png)
+
+### Diagnostics
+![Diagnostics](Screenshots/diagnostics.png)
+
+### Normal Operation
+![Normal Operation](Screenshots/nofault.png)
+
+### Alarm & Fault Monitoring
+![Fault 1](Screenshots/fault1.png)
+![Fault 2](Screenshots/fault2.png)
+
+</details>
+
 ## Project Files
 
 - TIA Portal V17 project archive
