@@ -9,6 +9,7 @@ An automated conveyor-based color sorting system developed using Siemens TIA Por
 - LAD & SCL Programming
 - WinCC HMI
 - S7-PLCSIM
+- EPLAN Education 2027
 
 ## Features
 
@@ -27,6 +28,21 @@ An automated conveyor-based color sorting system developed using Siemens TIA Por
 - PLC source code and Ladder diagrams
 - PLC tag list
 - HMI screenshots
+
+## Electrical & Pneumatic Design
+
+The electrical and pneumatic documentation was developed using EPLAN Education 2027.
+
+- Motor power and control circuits
+- 24 V DC power distribution
+- PLC I/O and HMI wiring
+- Emergency stop and safety relay circuit design
+- Pneumatic circuit
+- Terminal diagrams, cable list and bill of materials
+
+[View EPLAN Schematics (PDF)](EPLAN/Color_Sorting_Conveyor_EPLAN.pdf)
+
+*This project was developed for educational and portfolio purposes and has not been validated for industrial commissioning.*
 
 ## Testing
 
